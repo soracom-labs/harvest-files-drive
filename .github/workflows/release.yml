@@ -1,0 +1,85 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Tag to release (e.g. v1.0.0, defaults to checked out ref)'
+        required: false
+        default: ''
+
+jobs:
+  build-and-release:
+    name: Build & Release Installer
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Rust cache
+        uses: swatinem/rust-cache@v2
+
+      - name: Install WinFsp and NSIS
+        shell: pwsh
+        run: |
+          choco install winfsp nsis -y
+
+      - name: Resolve Version from Tag
+        id: get_version
+        shell: pwsh
+        run: |
+          $rawTag = "${{ github.event.inputs.tag_name }}"
+          if (-not $rawTag) {
+            $rawTag = "${{ github.ref_name }}"
+          }
+          # 'v1.0.0' から '1.0.0' を抽出（'v' から始まらない場合はそのまま）
+          $version = $rawTag.TrimStart('v')
+          Write-Host "Raw Tag: $rawTag"
+          Write-Host "Resolved Version: $version"
+
+          # Cargo.toml のバージョン番号をタグのバージョンに同期（Single Source of Truth を維持）
+          $cargoToml = Get-Content Cargo.toml -Raw
+          $cargoToml = $cargoToml -replace '(?m)^version\s*=\s*"[^"]+"', "version = `"$version`""
+          Set-Content Cargo.toml $cargoToml -NoNewline
+
+          # 後続ステップ用に GITHUB_OUTPUT に設定
+          "tag=$rawTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Build Installer (Release + NSIS)
+        shell: pwsh
+        run: |
+          .\build.ps1 -Installer -Version "${{ steps.get_version.outputs.version }}"
+
+      - name: Generate SHA256 Checksums
+        id: checksums
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Get-ChildItem -Path dist/*.exe | ForEach-Object {
+            $hash = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($_.Name)" | Out-File -FilePath dist/SHA256SUMS.txt -Append -Encoding utf8
+          }
+          Write-Host "=== Generated SHA256 Checksums ==="
+          Get-Content dist/SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Release ${{ steps.get_version.outputs.tag }}
+          tag_name: ${{ steps.get_version.outputs.tag }}
+          files: |
+            dist/*.exe
+            dist/SHA256SUMS.txt
+          generate_release_notes: true
+          draft: false
+          prerelease: false

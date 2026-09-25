@@ -17,7 +17,8 @@ param(
     [switch]$Release,
     [switch]$Installer,
     [switch]$Check,
-    [switch]$Test
+    [switch]$Test,
+    [string]$Version
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,19 +31,25 @@ if ($Installer) {
 # スクリプト自身のディレクトリ（プロジェクトルート）に移動
 Set-Location -Path $PSScriptRoot
 
-# Cargo.toml からバージョン番号を取得 (Source of Truth)
-$cargoTomlPath = Join-Path $PSScriptRoot "Cargo.toml"
-if (-not (Test-Path $cargoTomlPath)) {
-    Write-Error "Cargo.toml not found at: $cargoTomlPath"
-    exit 1
+# バージョン番号の決定
+if ($Version) {
+    $version = $Version.TrimStart('v')
+    Write-Host "Project Version (override): v$version" -ForegroundColor Cyan
+} else {
+    # Cargo.toml からバージョン番号を取得 (Source of Truth)
+    $cargoTomlPath = Join-Path $PSScriptRoot "Cargo.toml"
+    if (-not (Test-Path $cargoTomlPath)) {
+        Write-Error "Cargo.toml not found at: $cargoTomlPath"
+        exit 1
+    }
+    $versionMatch = Select-String -Path $cargoTomlPath -Pattern '(?m)^version\s*=\s*"([^"]+)"'
+    if (-not $versionMatch) {
+        Write-Error "Could not extract package version from Cargo.toml."
+        exit 1
+    }
+    $version = $versionMatch.Matches[0].Groups[1].Value
+    Write-Host "Project Version: v$version" -ForegroundColor Cyan
 }
-$versionMatch = Select-String -Path $cargoTomlPath -Pattern '(?m)^version\s*=\s*"([^"]+)"'
-if (-not $versionMatch) {
-    Write-Error "Could not extract package version from Cargo.toml."
-    exit 1
-}
-$version = $versionMatch.Matches[0].Groups[1].Value
-Write-Host "Project Version: v$version" -ForegroundColor Cyan
 
 # 1. LIBCLANG_PATH の自動探索 (未設定の場合)
 if (-not $env:LIBCLANG_PATH) {

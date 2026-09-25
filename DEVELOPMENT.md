@@ -114,6 +114,24 @@ build.cmd -Installer
 
 ---
 
+## リリース自動化 (GitHub Actions)
+
+Git のバージョンタグ（例: `v1.0.0`）をリモートリポジトリにプッシュすると、GitHub Actions ワークフロー（`.github/workflows/release.yml`）が自動でトリガーされます。
+
+1. **タグ push による自動実行**:
+   ```bash
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+2. **実行内容**:
+   - `windows-latest` ランナー上で WinFsp および NSIS をセットアップ
+   - タグ名（例: `v1.0.0`）からバージョン番号（`1.0.0`）を抽出
+   - `build.ps1 -Installer -Version 1.0.0` を実行してインストーラー（`harvest-files-drive-setup-1.0.0.exe`）をビルド
+   - SHA-256 チェックサムファイル（`SHA256SUMS.txt`）を生成
+   - GitHub Releases を自動作成し、インストーラーとチェックサムを公開（リリースノート自動生成付き）
+
+---
+
 ## アーキテクチャ
 
 本アプリケーションは、Windows カーネルからのファイルシステム要求（I/O コールバック）を受け取り、SORACOM Harvest Files の REST API と連携するユーザー空間ファイルシステム（FUSE 相当）として動作します。
