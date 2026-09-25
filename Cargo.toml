@@ -1,0 +1,47 @@
+[package]
+name = "harvest-files-drive"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+description = "A Windows native virtual drive application for SORACOM Harvest Files using WinFsp"
+repository = "https://github.com/soracom-labs/harvest-files-drive"
+readme = "README.md"
+
+[dependencies]
+winfsp = "0.13"
+windows = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Shell",
+    "Win32_System_Registry",
+    "Win32_System_Console",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_Controls",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_System_LibraryLoader",
+] }
+widestring = "1.2"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", features = ["json", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+clap = { version = "4", features = ["derive", "env"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-appender = "0.2"
+tempfile = "3"
+anyhow = "1"
+thiserror = "2"
+chrono = { version = "0.4", features = ["serde"] }
+bytes = "1"
+futures = "0.3"
+dirs = "6"
+percent-encoding = "2"
+infer = "0.16"
+mime_guess = "2.0"
+
+[build-dependencies]
+winfsp = "0.13"
+winres = "0.1"
