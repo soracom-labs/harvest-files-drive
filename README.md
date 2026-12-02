@@ -48,6 +48,11 @@ SORACOM Harvest Files を、Windows のエクスプローラーからまるで U
 ## インストール手順
 
 1. [リリースページ](https://github.com/soracom-labs/harvest-files-drive/releases) から最新のインストーラー（`harvest-files-drive-setup-<version>.exe`）をダウンロードします。
+   > **Note (ダウンロードしたファイルの出どころの確認)**:
+   > リリースのインストーラーには GitHub Actions によるビルド来歴の attestation が付与されています。[GitHub CLI](https://cli.github.com/) をインストール済みであれば、以下のコマンドでこのリポジトリのリリースワークフローでビルドされたものであることを確認できます。
+   > ```powershell
+   > gh attestation verify .\harvest-files-drive-setup-<version>.exe --repo soracom-labs/harvest-files-drive
+   > ```
 2. ダウンロードした exe ファイルをダブルクリックして起動します。
    > **Note (Windows SmartScreen 警告が表示された場合)**:
    > 実行時に「Windows によって PC が保護されました」という画面が表示される場合があります。その場合は **「詳細情報」** をクリックし、表示された **「実行」** ボタンを押して進めてください。

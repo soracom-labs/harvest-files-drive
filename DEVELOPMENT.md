@@ -118,17 +118,29 @@ build.cmd -Installer
 
 Git のバージョンタグ（例: `v1.0.0`）をリモートリポジトリにプッシュすると、GitHub Actions ワークフロー（`.github/workflows/release.yml`）が自動でトリガーされます。
 
-1. **タグ push による自動実行**:
+1. **事前準備**: `Cargo.toml` の `version` をリリースするバージョンに更新し、`Cargo.lock` の更新と合わせてコミットします。ワークフローは `Cargo.toml` を書き換えず、タグとバージョンが一致しない場合は失敗します。
+2. **タグ push による自動実行**（タグは `vX.Y.Z` 形式のみ対象）:
    ```bash
    git tag v1.0.0
    git push origin v1.0.0
    ```
-2. **実行内容**:
-   - `windows-latest` ランナー上で WinFsp および NSIS をセットアップ
-   - タグ名（例: `v1.0.0`）からバージョン番号（`1.0.0`）を抽出
-   - `build.ps1 -Installer -Version 1.0.0` を実行してインストーラー（`harvest-files-drive-setup-1.0.0.exe`）をビルド
-   - SHA-256 チェックサムファイル（`SHA256SUMS.txt`）を生成
-   - GitHub Releases を自動作成し、インストーラーとチェックサムを公開（リリースノート自動生成付き）
+3. **実行内容**（権限を最小化するため 3 つのジョブに分割しています）:
+   - **Build**（`windows-latest`、`contents: read` のみ）
+     - タグ名（例: `v1.0.0`）からバージョン番号（`1.0.0`）を抽出し、`Cargo.toml` のバージョンと一致することを確認
+     - WinFsp および NSIS をセットアップし、`build.ps1 -Installer -Version 1.0.0` でインストーラー（`harvest-files-drive-setup-1.0.0.exe`）をビルド
+     - ビルドによって追跡対象ファイル（`Cargo.lock` など）が変更されていないことを確認
+   - **Attest**（`id-token: write` / `attestations: write`）
+     - `actions/attest` でインストーラーにビルド来歴（build provenance）の attestation を付与
+   - **Create release**（`contents: write`）
+     - `gh attestation verify` で attestation を検証
+     - SHA-256 チェックサムファイル（`SHA256SUMS.txt`）を生成
+     - GitHub Releases を作成し、インストーラーとチェックサムを公開（リリースノート自動生成付き）
+
+ダウンロードしたインストーラーは、以下のコマンドで出どころを検証できます。
+
+```bash
+gh attestation verify harvest-files-drive-setup-1.0.0.exe --repo soracom-labs/harvest-files-drive
+```
 
 ---
 
