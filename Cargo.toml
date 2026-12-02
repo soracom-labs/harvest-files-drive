@@ -31,16 +31,17 @@ clap = { version = "4", features = ["derive", "env"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tracing-appender = "0.2"
-tempfile = "3"
 anyhow = "1"
 thiserror = "2"
 chrono = { version = "0.4", features = ["serde"] }
 bytes = "1"
-futures = "0.3"
 dirs = "6"
 percent-encoding = "2"
 infer = "0.16"
 mime_guess = "2.0"
+
+[dev-dependencies]
+tempfile = "3"
 
 [build-dependencies]
 winfsp = "0.13"
