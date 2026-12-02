@@ -114,6 +114,18 @@ build.cmd -Installer
 
 ---
 
+## CI (GitHub Actions)
+
+ブランチへの push のたびに、GitHub Actions ワークフロー（`.github/workflows/ci.yml`）が `windows-latest` 上で以下を実行します（タグ push はリリース用ワークフローが担当するため対象外）。
+
+- WinFsp および NSIS のセットアップ
+- `build.ps1 -Test` でユニットテストを実行
+- `build.ps1 -Installer` でインストーラーをビルドし、Actions の成果物（`installer`、保存期間 7 日）としてアップロード
+
+同じブランチに続けて push した場合、実行中の古いワークフローはキャンセルされます。
+
+---
+
 ## リリース自動化 (GitHub Actions)
 
 Git のバージョンタグ（例: `v1.0.0`）をリモートリポジトリにプッシュすると、GitHub Actions ワークフロー（`.github/workflows/release.yml`）が自動でトリガーされます。
